@@ -150,14 +150,15 @@ export const runQc = async (options: RunQcOptions): Promise<{report: QcReport; p
     const clipFinding = fixable.find((f) => f.id === 'audio-clipping');
     const maxDb = Number(/(-?\d+(?:\.\d+)?) dBFS/.exec(clipFinding?.message ?? '')?.[1] ?? 0);
     const factor = Number(
-      Math.min(0.9, Math.pow(10, (-2.0 - maxDb) / 20) * 0.9).toFixed(4)
+      Math.min(0.9, Math.pow(10, (-3.0 - maxDb) / 20) * 0.85).toFixed(4)
     );
     const touched = scaleAudioGains(options.plan.plan, factor);
     const fixIds = fixable.map((f) => f.id).join(', ');
-    corrections.push(
-      `iteration ${iteration + 1}: scaled ${touched} audio layers by ${factor} (peak ${maxDb.toFixed(1)} dBFS → target -1.5) to fix ${fixIds}`
-    );
-    log(`  QC correction: audio gain ×${factor} on ${touched} layers (${fixIds})`);
+    const correction = `iteration ${iteration + 1}: scaled ${touched} audio layers by ${factor} (peak ${maxDb.toFixed(1)} dBFS → target -3.0) to fix ${fixIds}`;
+    corrections.push(correction);
+    log(`  QC correction: ${correction}`);
+    // Surface as a CI annotation — corrections must be visible in the run.
+    console.log(`::notice title=QC correction::${correction}`);
     await options.render();
   }
 

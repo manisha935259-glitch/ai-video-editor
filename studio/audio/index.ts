@@ -55,7 +55,7 @@ export const generateAudio = async (options: GenerateAudioOptions): Promise<{
   const log = options.log ?? (() => undefined);
   const withMusic = options.withMusic ?? true;
   const withSfx = options.withSfx ?? true;
-  const duck = options.musicDuckLevel ?? 0.14;
+  const duck = options.musicDuckLevel ?? 0.12;
   mkdirSync(options.outDir, {recursive: true});
 
   const tts =
@@ -117,7 +117,9 @@ export const generateAudio = async (options: GenerateAudioOptions): Promise<{
     }
     const narrationDuration = wavDuration(narrationBuf);
     const levels = measureLevels(narrationBuf);
-    const norm = normalizePeak(narrationBuf, 0.84);
+    // 0.70 peak leaves mix headroom: narration + whoosh + music overlap at
+    // scene starts must stay below full scale even before QC corrections.
+    const norm = normalizePeak(narrationBuf, 0.70);
     if (norm.applied) {
       writeFileSync(narrationPath, norm.buffer);
     }
@@ -152,7 +154,7 @@ export const generateAudio = async (options: GenerateAudioOptions): Promise<{
     if (trackWav) {
       const musicPath = path.join(options.outDir, `${scene.id}-music.wav`);
       const segment = sliceWav(trackWav, cursorSeconds, scene.durationSeconds);
-      const musicNorm = normalizePeak(segment, 0.1);
+      const musicNorm = normalizePeak(segment, 0.08);
       writeFileSync(musicPath, musicNorm.applied ? musicNorm.buffer : segment);
       const musicBuf = musicNorm.applied ? musicNorm.buffer : segment;
       const mLevels = measureLevels(musicBuf);
@@ -174,10 +176,10 @@ export const generateAudio = async (options: GenerateAudioOptions): Promise<{
         fadeOut: 0.4,
         // Ducking automation: lift at edges, dip under narration.
         volumeKeys: [
-          {at: 0, value: Math.min(0.5, duck + 0.12)},
+          {at: 0, value: Math.min(0.4, duck + 0.06)},
           {at: Math.min(0.8, d * 0.15), value: duck},
           {at: Math.max(0, d - 0.6), value: duck},
-          {at: d, value: Math.min(0.5, duck + 0.1)}
+          {at: d, value: Math.min(0.4, duck + 0.05)}
         ]
       });
     }
@@ -189,7 +191,9 @@ export const generateAudio = async (options: GenerateAudioOptions): Promise<{
       const kind = isFirst ? 'riser' : 'whoosh';
       const samples = isFirst ? generateRiser(1.6, 100 + i) : generateWhoosh(0.7, 100 + i);
       const sfxPath = path.join(options.outDir, `${scene.id}-${kind}.wav`);
-      writeSamples(samples, sfxPath, SR);
+      // Normalise SFX peaks so the mix math stays predictable.
+      const sfxNorm = normalizePeak(encodeWav(samples, SR, 1), 0.5);
+      writeFileSync(sfxPath, sfxNorm.applied ? sfxNorm.buffer : encodeWav(samples, SR, 1));
       sfxRecord = {
         path: sfxPath,
         kind: kind as 'whoosh' | 'riser',
@@ -200,7 +204,7 @@ export const generateAudio = async (options: GenerateAudioOptions): Promise<{
         type: 'audio',
         src: path.basename(sfxPath),
         from: 0,
-        volume: isFirst ? 0.45 : 0.35,
+        volume: isFirst ? 0.3 : 0.24,
         fadeIn: 0.02,
         fadeOut: 0.25
       });

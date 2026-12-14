@@ -213,7 +213,7 @@ test('generateAudio produces validated narration/music/sfx and audio layers', as
       assert.ok(Math.abs(rec.narration.durationSeconds - 2.5) < 0.05);
       assert.ok(rec.narration.words > 0);
       assert.ok(rec.narration.wpm > 0);
-      assert.ok(rec.narration.peak > 0.7 && rec.narration.peak <= 0.85, `peak ${rec.narration.peak}`);
+      assert.ok(rec.narration.peak >= 0.69 && rec.narration.peak <= 0.75, `peak ${rec.narration.peak}`);
       assert.ok(rec.music, 'music recorded');
       assert.ok(existsSync(rec.music.path));
       assert.ok(
