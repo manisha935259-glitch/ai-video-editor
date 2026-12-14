@@ -114,6 +114,16 @@ test('render.yml parses, is manual-only and uploads artifacts', () => {
     sawFfmpegInstall,
     'render.yml must install FFmpeg when the runner image does not ship it'
   );
+  assert.ok(
+    jobNames.some((name) =>
+      stepsOf(jobs[name]).some(
+        (step) =>
+          typeof step.run === 'string' &&
+          step.run.includes('::error title=Cloud Render failed::')
+      )
+    ),
+    'render.yml must surface render failures as GitHub annotations (readable diagnostics)'
+  );
 });
 
 test('render.yml passes secrets to the render job environment', () => {

@@ -50,12 +50,20 @@ jobs:
         run: npm run project -- validate "${PROJECT_ID}"
 
       - name: Render video (cloud only)
+        shell: bash
         env:
           # Secure GitHub Secrets wiring — read by future Phase 2+ modules.
           # Values are never echoed; empty until configured in repo settings.
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           STUDIO_TTS_API_KEY: ${{ secrets.STUDIO_TTS_API_KEY }}
-        run: npm run render
+        run: |
+          mkdir -p ci-logs
+          set -o pipefail
+          if ! npm run render 2>&1 | tee ci-logs/render-output.txt; then
+            msg=$(tail -c 1200 ci-logs/render-output.txt | tr '\n' ' ' | sed 's/%/%25/g')
+            echo "::error title=Cloud Render failed::${msg}"
+            exit 1
+          fi
 
       - name: FFmpeg post-processing
         if: ${{ inputs.postprocess }}
