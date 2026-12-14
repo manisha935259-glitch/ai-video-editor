@@ -4,6 +4,7 @@ export const scriptGenerationModule: ModuleDefinition = {
   id: 'script-generation',
   name: 'Script Generation',
   phase: 2,
-  status: 'planned',
+  status: 'active',
   description: 'Turns research into a structured narration script.'
+  ,location: 'studio/script'
 };

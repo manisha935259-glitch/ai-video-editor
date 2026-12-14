@@ -1,0 +1,14 @@
+{
+  "batchcomplete": true,
+  "query": {
+    "pages": {
+      "148": {
+        "pageid": 148,
+        "ns": 0,
+        "title": "Black hole",
+        "fullurl": "https://en.wikipedia.org/wiki/Black_hole",
+        "extract": "A black hole is a region of spacetime where gravity is so strong that nothing, including light, can escape from it. The theory of general relativity predicts that a sufficiently compact mass can deform spacetime to form a black hole. The boundary of no escape is called the event horizon.\n\nObservations in 1971 identified Cygnus X-1, the first strong candidate black hole. In 2019 the Event Horizon Telescope released the first image of a black hole in the galaxy Messier 87. Astronomers estimate that the Milky Way contains more than 100 million stellar black holes.\n\nA black hole may evaporate over astronomical timescales through Hawking radiation. Stephen Hawking predicted in 1974 that black holes emit thermal radiation due to quantum effects near the event horizon. Some scholars debate the information paradox of black holes.\n\nSee also\nReferences"
+      }
+    }
+  }
+}

@@ -132,3 +132,45 @@ test('render.yml passes secrets to the render job environment', () => {
   const secretRefs = serialized.match(/\$\{\{\s*secrets\.[A-Z0-9_]+\s*\}\}/g) ?? [];
   assert.ok(secretRefs.length >= 1, 'render.yml must wire repository secrets for future phases');
 });
+
+test('phase2.yml is manual-only, validates outputs and uploads artifacts', () => {
+  const wf = readWorkflow('phase2.yml');
+  const on = triggersOf(wf) as Record<string, Record<string, unknown>>;
+  assert.ok('workflow_dispatch' in on, 'phase2.yml must be workflow_dispatch only');
+  assert.ok(!('push' in on), 'phase2.yml must not run automatically on push');
+  const inputs = (on.workflow_dispatch.inputs ?? {}) as Record<string, unknown>;
+  for (const key of ['topic', 'language', 'duration_minutes', 'project_id']) {
+    assert.ok(key in inputs, `phase2.yml must expose input ${key}`);
+  }
+
+  const jobs = wf.jobs as Record<string, Record<string, unknown>>;
+  const jobNames = Object.keys(jobs);
+  assert.ok(jobNames.length >= 1);
+  let sawOutputUpload = false;
+  let sawLogUpload = false;
+  let sawAnnotation = false;
+  for (const name of jobNames) {
+    const job = jobs[name];
+    assert.match(String(job['runs-on'] ?? ''), /ubuntu-/, `job ${name} must run in the cloud`);
+    assert.ok(hasStepRunning(job, 'npm ci'), `job ${name} must install dependencies`);
+    assert.ok(hasStepRunning(job, 'phase2 -- run'), `job ${name} must run the Phase 2 pipeline`);
+    assert.ok(hasStepRunning(job, 'phase2 -- validate'), `job ${name} must validate outputs`);
+
+    for (const step of stepsOf(job)) {
+      const uses = String(step.uses ?? '');
+      const run = typeof step.run === 'string' ? step.run : '';
+      if (uses.startsWith('actions/upload-artifact') && String(step.name ?? '').includes('research')) {
+        sawOutputUpload = true;
+      }
+      if (uses.startsWith('actions/upload-artifact') && String(step.name ?? '').toLowerCase().includes('log')) {
+        sawLogUpload = true;
+      }
+      if (run.includes('::error title=Phase 2 pipeline failed::')) {
+        sawAnnotation = true;
+      }
+    }
+  }
+  assert.ok(sawOutputUpload, 'phase2.yml must upload research/script/storyboard/scene-plan artifacts');
+  assert.ok(sawLogUpload, 'phase2.yml must upload execution logs');
+  assert.ok(sawAnnotation, 'phase2.yml must surface pipeline failures as annotations');
+});

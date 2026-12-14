@@ -20,9 +20,9 @@ Declared in `studio/modules/` (see `npm test` for the enforced inventory):
 | --- | --- | --- | --- |
 | Project Dashboard | planned | — | 3 |
 | Video Project Management | foundation | `studio/project/` | 1 |
-| AI Research Engine | planned | — | 2 |
-| Script Generation | planned | — | 2 |
-| Storyboard Generation | planned | — | 2 |
+| AI Research Engine | **active** | `studio/research/` | 2 |
+| Script Generation | **active** | `studio/script/` | 2 |
+| Storyboard Generation | **active** | `studio/storyboard/` | 2 |
 | Stock Media Management | planned | — | 3 |
 | AI Editing Director | planned | — | 3 |
 | Voice and Audio Engine | planned | — | 4 |
@@ -43,7 +43,7 @@ Project Dashboard (planned)
 projects/<id>/project.json  ◄── validated by studio/project (Phase 1 ✅)
         │
         ▼
-AI Research → Script → Storyboard   (planned phases 2)
+AI Research → Script → Storyboard   (Phase 2 ✅ deterministic + free sources)
         │
         ▼
 Stock Media + Voice + Animation     (planned phases 3-4)
@@ -90,6 +90,39 @@ Created by `npm run project -- create <id>`; validated by
 
 Both run on `ubuntu-latest` (GitHub-hosted). Secrets are passed step-scoped via
 `${{ secrets.* }}` and never echoed.
+
+## Phase 2 pipeline (research → script → storyboard → scene plan)
+
+```
+npm run phase2 -- run --topic "<topic>" [--language en|hinglish] [--duration <min>] --project <id>
+npm run phase2 -- validate --project <id>
+```
+
+- **Research** (`studio/research`): free sources only — Wikipedia MediaWiki API
+  (English or Hindi) + arXiv Atom API. Deterministic sentence extraction,
+  category classification (date/number/scientific/event/definition) and
+  confidence scoring: `verified` = corroborated by >=2 independent sources and
+  not hedged; `uncertain` = single-source or hedged language. No LLM, no keys.
+- **Script** (`studio/script`): claim-free template scaffolding (English +
+  Hinglish packs) with fact sentences embedded **verbatim** — factual
+  consistency is structural, not hoped for. Duration target drives the word
+  budget; coverage stats record used/unused verified facts.
+- **Storyboard** (`studio/storyboard`): per-scene duration from narration word
+  counts, camera moves, transitions, captions, and asset requirements
+  (`stock-footage`, `scientific-illustration`, `2.5d-animation`, `3d-style`)
+  for the future Stock Media module.
+- **Scene plan** (`studio/sceneplan`): converts the storyboard into the engine's
+  own `scenePlanSchema` (imported, not modified) and hard-parses before
+  returning — unvalidated output never leaves the function. Output shape matches
+  `sample-props.json` (`{ "plan": ... }`).
+- Outputs land in `projects/<id>/` (`research.json`, `script.json`,
+  `storyboard.json`, `scene-plan.json`, `phase2-report.md`) and fill the Phase 1
+  reserved slots in `project.json` (status → `ready`).
+- Execution logs: each stage writes a Phase 1 job record (succeeded/failed with
+  structured error reports) to `projects/<id>/logs/`.
+
+Cloud execution: **Phase 2 Pipeline** workflow (manual dispatch) runs the whole
+pipeline on a hosted runner and uploads all outputs as artifacts.
 
 ## Extension guide for later phases
 

@@ -1,0 +1,115 @@
+name: Phase 2 Pipeline
+
+# Research -> Script -> Storyboard -> Scene Plan, executed in the cloud.
+# Uses only free sources (Wikipedia, arXiv) — no paid APIs, no keys required.
+# Manual dispatch only; outputs are uploaded as downloadable artifacts.
+
+on:
+  workflow_dispatch:
+    inputs:
+      topic:
+        description: "Video topic to research"
+        required: true
+        default: "Black hole"
+      language:
+        description: "Script language"
+        type: choice
+        options: [en, hinglish]
+        default: en
+      duration_minutes:
+        description: "Target video duration in minutes (1-60)"
+        required: true
+        default: "6"
+      project_id:
+        description: "Project ID under projects/ to attach outputs to"
+        required: true
+        default: "example-space-explainer"
+
+jobs:
+  phase2:
+    name: Research, script & storyboard
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PROJECT_ID: ${{ inputs.project_id }}
+      TOPIC: ${{ inputs.topic }}
+      LANGUAGE: ${{ inputs.language }}
+      DURATION: ${{ inputs.duration_minutes }}
+      STUDIO_ENVIRONMENT: ci
+
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Ensure project exists
+        run: |
+          if [ ! -f "projects/${PROJECT_ID}/project.json" ]; then
+            npm run project -- create "${PROJECT_ID}" --title "Phase 2: ${TOPIC}"
+          fi
+          npm run project -- validate "${PROJECT_ID}"
+
+      - name: Run Phase 2 pipeline (research → script → storyboard → scene plan)
+        shell: bash
+        run: |
+          mkdir -p ci-logs
+          set -o pipefail
+          if ! npm run phase2 -- run --topic "${TOPIC}" --language "${LANGUAGE}" --duration "${DURATION}" --project "${PROJECT_ID}" 2>&1 | sed $'s/\x1b\\[[0-9;]*m//g' | tee ci-logs/phase2-output.txt; then
+            msg=$(tail -c 2000 ci-logs/phase2-output.txt | tr '\n' ' ' | sed 's/%/%25/g')
+            echo "::error title=Phase 2 pipeline failed::${msg}"
+            exit 1
+          fi
+
+      - name: Validate outputs (schemas + cross-references)
+        shell: bash
+        run: |
+          set -o pipefail
+          if ! npm run phase2 -- validate --project "${PROJECT_ID}" 2>&1 | tee -a ci-logs/phase2-output.txt; then
+            echo "::error title=Phase 2 validation failed::output files failed schema or cross-reference validation"
+            exit 1
+          fi
+
+      - name: Collect execution logs
+        if: always()
+        run: |
+          mkdir -p ci-logs
+          cp -r "projects/${PROJECT_ID}/logs/." ci-logs/ 2>/dev/null || true
+          {
+            echo "topic=${TOPIC}"
+            echo "language=${LANGUAGE}"
+            echo "duration_minutes=${DURATION}"
+            echo "project_id=${PROJECT_ID}"
+            echo "completed_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          } > ci-logs/run-summary.txt
+
+      - name: Upload research, script, storyboard & scene plan
+        if: success()
+        uses: actions/upload-artifact@v7
+        with:
+          name: phase2-${{ inputs.project_id }}
+          path: |
+            projects/${{ inputs.project_id }}/research.json
+            projects/${{ inputs.project_id }}/script.json
+            projects/${{ inputs.project_id }}/storyboard.json
+            projects/${{ inputs.project_id }}/scene-plan.json
+            projects/${{ inputs.project_id }}/phase2-report.md
+            projects/${{ inputs.project_id }}/project.json
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload execution logs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: phase2-logs-${{ inputs.project_id }}
+          path: ci-logs/
+          if-no-files-found: ignore
+          retention-days: 14

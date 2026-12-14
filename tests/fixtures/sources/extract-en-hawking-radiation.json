@@ -1,0 +1,14 @@
+{
+  "batchcomplete": true,
+  "query": {
+    "pages": {
+      "15322": {
+        "pageid": 15322,
+        "ns": 0,
+        "title": "Hawking radiation",
+        "fullurl": "https://en.wikipedia.org/wiki/Hawking_radiation",
+        "extract": "Hawking radiation is thermal radiation predicted to be emitted by black holes due to quantum effects near the event horizon. Stephen Hawking predicted in 1974 that black holes emit thermal radiation due to quantum effects near the event horizon. Black holes may evaporate over astronomical timescales through Hawking radiation if it is real."
+      }
+    }
+  }
+}
