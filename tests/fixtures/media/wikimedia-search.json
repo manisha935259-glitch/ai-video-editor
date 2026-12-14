@@ -1,0 +1,54 @@
+{
+  "query": {
+    "pages": {
+      "101": {
+        "pageid": 101,
+        "title": "File:Black hole - Messier 87 crop max res.jpg",
+        "imageinfo": [{
+          "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4f/Black_hole_-_Messier_87_crop_max_res.jpg/1920px-Black_hole_-_Messier_87_crop_max_res.jpg",
+          "thumburl": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4f/Black_hole_-_Messier_87_crop_max_res.jpg/1920px-Black_hole_-_Messier_87_crop_max_res.jpg",
+          "mime": "image/jpeg",
+          "width": 1920,
+          "height": 1080,
+          "extmetadata": {
+            "LicenseShortName": {"value": "CC BY 4.0"},
+            "LicenseUrl": {"value": "https://creativecommons.org/licenses/by/4.0"},
+            "Artist": {"value": "<a href=\"https://example.org\">Event Horizon Telescope</a>"},
+            "ImageDescription": {"value": "First image of a black hole in galaxy Messier 87"}
+          }
+        }]
+      },
+      "102": {
+        "pageid": 102,
+        "title": "File:Old book bindings.jpg",
+        "imageinfo": [{
+          "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2e/Old_book_bindings.jpg/800px-Old_book_bindings.jpg",
+          "thumburl": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2e/Old_book_bindings.jpg/800px-Old_book_bindings.jpg",
+          "mime": "image/jpeg",
+          "width": 800,
+          "height": 600,
+          "extmetadata": {
+            "LicenseShortName": {"value": "Non-free"},
+            "Artist": {"value": "Someone"}
+          }
+        }]
+      },
+      "103": {
+        "pageid": 103,
+        "title": "File:Spacetime curvature.webm",
+        "imageinfo": [{
+          "url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/1/1a/Spacetime_curvature.webm/Spacetime_curvature.webm.720p.vp9.webm",
+          "mime": "video/webm",
+          "width": 1280,
+          "height": 720,
+          "extmetadata": {
+            "LicenseShortName": {"value": "CC BY-SA 4.0"},
+            "LicenseUrl": {"value": "https://creativecommons.org/licenses/by-sa/4.0"},
+            "Artist": {"value": "Science Artist"},
+            "ImageDescription": {"value": "Animation of spacetime curvature around a black hole"}
+          }
+        }]
+      }
+    }
+  }
+}

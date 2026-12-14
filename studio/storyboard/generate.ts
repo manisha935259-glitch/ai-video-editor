@@ -27,7 +27,7 @@ export interface StoryboardOptions {
 const SPACE_PATTERN =
   /\b(space|galaxy|galaxies|planet|planets|star|stars|cosmos|universe|nebula|orbit|black hole|astronomy|celestial)\b/i;
 
-const BODY_CAMERAS: CameraMovement[] = ['static', 'slow-zoom', 'pan-left', 'tilt-up', 'pan-right'];
+const BODY_CAMERAS: CameraMovement[] = ['static', 'slow-zoom', 'pan-left', 'tilt-up', 'pan-right', 'parallax'];
 const BODY_TRANSITIONS: SceneTransition[] = ['cut', 'dissolve', 'wipe'];
 
 const countWords = (text: string): number => text.split(/\s+/).filter(Boolean).length;

@@ -1,0 +1,133 @@
+# Phase 3 — Fully automated AI video production (cloud render & delivery).
+#
+# Command in → final MP4 out: research → script → storyboard → scene plan →
+# stock media → visual production → narration/audio → intelligent editing →
+# render → QC (with correction loop) → delivered artifact.
+#
+# Free-tier honesty (GitHub Actions on a public repository):
+#   * Actions minutes and artifact storage are free for public repos.
+#   * Job timeout is capped at 6 hours (free-tier limit) — a 5-minute
+#     1080p30 render typically finishes well inside that.
+#   * Runner disk (~14 GB) bounds how much raw stock footage can be cached
+#     per run; the pipeline downloads only what each scene needs.
+#   * No paid APIs: research=Wikipedia/arXiv, media=Wikimedia/NASA/Archive,
+#     TTS=piper/espeak-ng, music/SFX=procedural (all free/open source).
+name: Produce Video
+
+on:
+  workflow_dispatch:
+    inputs:
+      topic:
+        description: 'Video topic'
+        required: true
+        default: 'Black hole'
+      language:
+        description: 'Narration language'
+        required: true
+        type: choice
+        options:
+          - en
+          - hinglish
+          - hi
+        default: hinglish
+      duration_minutes:
+        description: 'Target duration (minutes, 1–15)'
+        required: true
+        default: '5'
+      project_id:
+        description: 'Project id (lowercase, hyphens)'
+        required: true
+        default: 'black-holes'
+
+jobs:
+  produce:
+    name: Research → Render → QC → MP4
+    runs-on: ubuntu-latest
+    timeout-minutes: 360 # free-tier hard limit is 6h
+    env:
+      PIPER_DATA_DIR: ${{ github.workspace }}/.piper-voices
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Setup Python (Piper neural TTS)
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install system tools (espeak-ng TTS fallback, ffmpeg for QC)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends espeak-ng ffmpeg
+
+      - name: Install Piper TTS + English voice (free neural voice)
+        run: |
+          python3 -m pip install --upgrade pip
+          pip install piper-tts || echo "::warning::piper-tts install failed — espeak-ng fallback will be used"
+          mkdir -p "$PIPER_DATA_DIR"
+          python3 -m piper_tts.download_voices en_US-lessac-medium --data-dir "$PIPER_DATA_DIR" \
+            || echo "::warning::piper voice download failed — espeak-ng fallback will be used"
+
+      - name: Produce video (full pipeline)
+        run: |
+          npx tsx scripts/produce.ts \
+            --topic "${{ inputs.topic }}" \
+            --language "${{ inputs.language }}" \
+            --duration "${{ inputs.duration_minutes }}" \
+            --project "${{ inputs.project_id }}"
+
+      - name: Job summary
+        if: always()
+        run: |
+          PROJECT="projects/${{ inputs.project_id }}"
+          {
+            echo "## Production: ${{ inputs.topic }} (${{ inputs.language }}, ${{ inputs.duration_minutes }} min)"
+            echo ""
+            for f in media-manifest.json visual-manifest.json audio-manifest.json edit-report.json qc-report.json; do
+              if [ -f "$PROJECT/$f" ]; then
+                echo "- ✅ \`$f\`"
+              else
+                echo "- ❌ \`$f\` (missing)"
+              fi
+            done
+            if [ -f "$PROJECT/output/final-video.mp4" ]; then
+              SIZE=$(stat -c%s "$PROJECT/output/final-video.mp4")
+              echo "- 🎬 \`output/final-video.mp4\` ($SIZE bytes)"
+            else
+              echo "- ❌ \`output/final-video.mp4\` (missing — see job log for the honest blocker)"
+            fi
+            if [ -f "$PROJECT/qc-report.json" ]; then
+              echo ""
+              echo "### QC verdict"
+              grep -o '"verdict": "[a-z]*"' "$PROJECT/qc-report.json" | head -1
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload video artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: video-${{ inputs.project_id }}
+          path: projects/${{ inputs.project_id }}/output/final-video.mp4
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Upload stage manifests (traceability)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: manifests-${{ inputs.project_id }}
+          path: |
+            projects/${{ inputs.project_id }}/*.json
+            projects/${{ inputs.project_id }}/phase2-report.md
+          if-no-files-found: warn
+          retention-days: 30

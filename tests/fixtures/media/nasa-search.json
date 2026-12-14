@@ -1,0 +1,16 @@
+{
+  "collection": {
+    "items": [
+      {
+        "data": [{"title": "Black Hole Visualization", "description": "Visualization of a black hole", "nasa_id": "GSFC-2020-blackhole"}],
+        "links": [{"href": "https://images-assets.nasa.gov/image/GSFC-2020-blackhole/thumb.jpg", "rel": "preview"}],
+        "href": "https://images-assets.nasa.gov/image/GSFC-2020-blackhole/collection.json"
+      },
+      {
+        "data": [{"title": "Random moon photo", "description": "Surface of the moon", "nasa_id": "moon-1"}],
+        "links": [{"href": "https://images-assets.nasa.gov/image/moon-1/thumb.jpg", "rel": "preview"}],
+        "href": "https://images-assets.nasa.gov/image/moon-1/collection.json"
+      }
+    ]
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "files": [
+    {"name": "preview.mp4", "format": "MPEG4"},
+    {"name": "item.jpg", "format": "Thumbnail JPEG"}
+  ]
+}

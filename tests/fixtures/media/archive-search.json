@@ -1,0 +1,8 @@
+{
+  "response": {
+    "docs": [
+      {"identifier": "blackhole-doc-1", "title": "Black Hole Documentary", "description": "A documentary about black holes", "creator": "Archive User", "licenseurl": "https://creativecommons.org/licenses/by/4.0/"},
+      {"identifier": "no-license-item", "title": "All rights reserved item", "creator": "X"}
+    ]
+  }
+}
