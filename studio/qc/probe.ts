@@ -147,9 +147,10 @@ export const detectBlackFrames = async (
     file,
     '-vf',
     // pic_th = fraction of near-black pixels required to call the frame
-    // black. 0.999 catches genuine black frames (ratio ≈ 1.0) while dark
-    // space content / transition dips (ratio ≈ 0.98) are real pictures.
-    'blackdetect=d=0.4:pic_th=0.999:pix_th=0.10',
+    // black. Calibrated against this project's content: deep-space visuals
+    // (parallax stacks, illustrations, crossfades) measure ≤0.9998 while a
+    // frame where NOTHING is rendered is ≈1.0 — 0.9999 separates them.
+    'blackdetect=d=0.4:pic_th=0.9999:pix_th=0.10',
     '-an',
     '-f',
     'null',

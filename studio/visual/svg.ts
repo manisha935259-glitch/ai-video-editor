@@ -77,10 +77,10 @@ export const nebulaSvg = (size: SvgSize, seed: number): string => {
   for (let i = 0; i < 4; i++) {
     const cx = rand() * size.width;
     const cy = rand() * size.height;
-    const r = 120 + rand() * 260;
+    const r = 140 + rand() * 280;
     const hue = 200 + Math.floor(rand() * 80);
     blobs.push(
-      `<circle cx="${cx.toFixed(0)}" cy="${cy.toFixed(0)}" r="${r.toFixed(0)}" fill="hsla(${hue},70%,60%,0.14)"/>`
+      `<circle cx="${cx.toFixed(0)}" cy="${cy.toFixed(0)}" r="${r.toFixed(0)}" fill="hsla(${hue},70%,62%,0.32)"/>`
     );
   }
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${size.width}" height="${size.height}" viewBox="0 0 ${size.width} ${size.height}">

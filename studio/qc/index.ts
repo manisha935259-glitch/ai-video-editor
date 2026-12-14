@@ -80,7 +80,7 @@ export const runQc = async (options: RunQcOptions): Promise<{report: QcReport; p
   const now = options.now ?? (() => new Date().toISOString());
   const log = options.log ?? (() => undefined);
   const exec = options.exec ?? defaultExec;
-  const maxIterations = options.maxIterations ?? 2;
+  const maxIterations = options.maxIterations ?? 3;
 
   const ctx: QcContext = {
     plan: options.plan.plan,
@@ -144,11 +144,13 @@ export const runQc = async (options: RunQcOptions): Promise<{report: QcReport; p
       break; // no renderer provided or budget exhausted → report honestly
     }
 
-    // Precise gain: bring measured peak to -1.5 dBFS in one pass.
+    // Precise gain: volumedetect reports CLAMPED peaks (0.0 dBFS) when the
+    // true peak exceeded full scale, so the computed factor gets an extra
+    // 0.9 safety and targets -2.0 dBFS (headroom for AAC overshoot).
     const clipFinding = fixable.find((f) => f.id === 'audio-clipping');
     const maxDb = Number(/(-?\d+(?:\.\d+)?) dBFS/.exec(clipFinding?.message ?? '')?.[1] ?? 0);
     const factor = Number(
-      Math.min(0.9, Math.pow(10, (-1.5 - maxDb) / 20)).toFixed(4)
+      Math.min(0.9, Math.pow(10, (-2.0 - maxDb) / 20) * 0.9).toFixed(4)
     );
     const touched = scaleAudioGains(options.plan.plan, factor);
     const fixIds = fixable.map((f) => f.id).join(', ');
