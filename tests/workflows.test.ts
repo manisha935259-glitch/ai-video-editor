@@ -82,6 +82,7 @@ test('render.yml parses, is manual-only and uploads artifacts', () => {
 
   let sawArtifactUpload = false;
   let sawFfmpegCheck = false;
+  let sawFfmpegInstall = false;
   let sawLogsUpload = false;
   for (const name of jobNames) {
     const job = jobs[name];
@@ -97,14 +98,22 @@ test('render.yml parses, is manual-only and uploads artifacts', () => {
           sawLogsUpload = true;
         }
       }
-      if (typeof step.run === 'string' && step.run.includes('ffmpeg -version')) {
+      const run = typeof step.run === 'string' ? step.run : '';
+      if (run.includes('ffmpeg -version')) {
         sawFfmpegCheck = true;
+      }
+      if (run.includes('apt-get install') && run.includes('ffmpeg')) {
+        sawFfmpegInstall = true;
       }
     }
   }
   assert.ok(sawArtifactUpload, 'render.yml must upload the rendered MP4 as an artifact');
   assert.ok(sawLogsUpload, 'render.yml must upload execution logs (also on failure)');
   assert.ok(sawFfmpegCheck, 'render.yml must verify FFmpeg availability');
+  assert.ok(
+    sawFfmpegInstall,
+    'render.yml must install FFmpeg when the runner image does not ship it'
+  );
 });
 
 test('render.yml passes secrets to the render job environment', () => {
