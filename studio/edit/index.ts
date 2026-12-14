@@ -210,12 +210,12 @@ export const directEdit = async (options: DirectEditOptions): Promise<{
         const musicLayer = scene.layers.find((l) => l.type === 'audio' && l.id.endsWith('-music'));
         if (musicLayer && musicLayer.type === 'audio') {
           const d = scene.durationSeconds;
-          const duck = 0.14;
+          const duck = 0.12;
           musicLayer.volumeKeys = [
-            {at: 0, value: Math.min(0.5, duck + 0.12)},
+            {at: 0, value: Math.min(0.4, duck + 0.06)},
             {at: Math.min(0.8, d * 0.15), value: duck},
             {at: Math.max(0, d - 0.6), value: duck},
-            {at: d, value: Math.min(0.5, duck + 0.1)}
+            {at: d, value: Math.min(0.4, duck + 0.05)}
           ];
         }
       }
