@@ -146,7 +146,10 @@ export const detectBlackFrames = async (
     '-i',
     file,
     '-vf',
-    'blackdetect=d=0.4:pic_th=0.98',
+    // pic_th = fraction of near-black pixels required to call the frame
+    // black. 0.999 catches genuine black frames (ratio ≈ 1.0) while dark
+    // space content / transition dips (ratio ≈ 0.98) are real pictures.
+    'blackdetect=d=0.4:pic_th=0.999:pix_th=0.10',
     '-an',
     '-f',
     'null',

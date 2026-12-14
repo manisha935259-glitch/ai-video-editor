@@ -16,3 +16,6 @@ projects/**/output/*
 # Tooling downloaded by CI / local scripts
 actionlint
 actionlint-*.tar.gz
+
+# stray generated visuals (tests must use temp dirs)
+visuals/
