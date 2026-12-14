@@ -90,7 +90,9 @@ const isSkippable = (sentence: string): boolean =>
 const normalize = (s: string): string =>
   s
     .toLowerCase()
-    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+    // Keep combining marks (\p{M}) — Devanagari vowel signs/virama are marks
+    // and stripping them shatters Hindi words into unusable fragments.
+    .replace(/[^\p{L}\p{N}\p{M}\s]/gu, ' ')
     .split(/\s+/)
     .filter((w) => w.length > 2 && !STOPWORDS.has(w))
     .join(' ');

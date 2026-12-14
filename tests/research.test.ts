@@ -220,3 +220,25 @@ test('sentence splitting handles pipe-separated Wikipedia prose', () => {
   const sentences = splitSentences(text);
   assert.equal(sentences.length, 3, `expected 3, got ${sentences.length}: ${JSON.stringify(sentences)}`);
 });
+
+test('Hindi sentences survive normalization and become facts (regression)', () => {
+  // Exact extract captured from the live Hindi Wikipedia run.
+  const hindiExtract =
+    'विशालकाय ब्लैक होल (Supermassive black hole (SMBH)), ब्लैक होल का सबसे बड़ा प्रकार है | ' +
+    'यह हजारों सैकड़ों अरबों सौर द्रव्यमान के क्रम का ब्लैक होल है | ' +
+    'अधिकांश - या संभवतः सभी - आकाशगंगाएँ अपने केन्द्रों पर एक विशालकाय ब्लैक होल रखती है ऐसा अनुमान लगाया गया है। ' +
+    'हमारी आकाशगंगा के मामले में यह ब्लैक होल धनु A*En की स्थिति के अनुरूप माना गया है।';
+  const sourceTokens = new Map<string, Set<string>>();
+  indexSource('wiki-1', hindiExtract, sourceTokens);
+  const {facts, skipped} = extractFacts(hindiExtract, {
+    primarySourceId: 'wiki-1',
+    sourceTokens
+  });
+  assert.ok(
+    facts.length >= 3,
+    `expected >=3 Hindi facts, got ${facts.length}; skipped=${JSON.stringify(skipped)}`
+  );
+  // Normalization must keep Devanagari words intact.
+  const withDevanagari = facts.find((f) => /आकाशगंगा/.test(f.text));
+  assert.ok(withDevanagari, 'the galaxy sentence must be extracted as a fact');
+});
