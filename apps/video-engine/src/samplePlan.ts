@@ -1,6 +1,6 @@
-import type {ScenePlan} from './schema/scenePlan';
+import type {ScenePlanInput} from './schema/scenePlan';
 
-export const samplePlan: ScenePlan = {
+export const samplePlan: ScenePlanInput = {
   version: 1,
   title: 'Core Engine Test',
   width: 1920,
