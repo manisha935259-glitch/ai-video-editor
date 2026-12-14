@@ -44,7 +44,7 @@ test('storyboard schema-valid and narrations come from the script', async () => 
 
 test('camera movements and transitions are from the allowed enums', async () => {
   const {storyboard} = await build();
-  const cameras = new Set(['push-in', 'pull-out', 'pan-left', 'pan-right', 'tilt-up', 'slow-zoom', 'static']);
+  const cameras = new Set(['push-in', 'pull-out', 'pan-left', 'pan-right', 'tilt-up', 'slow-zoom', 'static', 'parallax']);
   const transitions = new Set(['fade', 'cut', 'dissolve', 'wipe']);
   storyboard.scenes.forEach((scene, i) => {
     assert.ok(cameras.has(scene.cameraMovement), `bad camera ${scene.cameraMovement}`);

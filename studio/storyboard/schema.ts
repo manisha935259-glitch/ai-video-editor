@@ -9,7 +9,8 @@ export const cameraMovementSchema = z.enum([
   'pan-right',
   'tilt-up',
   'slow-zoom',
-  'static'
+  'static',
+  'parallax'
 ]);
 export type CameraMovement = z.infer<typeof cameraMovementSchema>;
 
