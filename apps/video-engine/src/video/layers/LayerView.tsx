@@ -6,9 +6,14 @@ import {
   OffthreadVideo,
   Sequence,
   interpolate,
+  staticFile,
   useCurrentFrame
 } from 'remotion';
 import type {Layer, LayerAnimation} from '../../schema/scenePlan';
+
+/** Local public-dir assets go through staticFile; absolute URLs pass through. */
+const assetSrc = (src: string): string =>
+  /^https?:\/\//.test(src) ? src : staticFile(src);
 
 const fitStyle = (fit: 'cover' | 'contain' | 'fill'): React.CSSProperties => ({
   width: '100%',
@@ -90,7 +95,7 @@ export const LayerView: React.FC<{layer: Layer; sceneFps: number}> = ({layer, sc
         return (
           <AbsoluteFill style={wrapStyle(layer.animation, frame, durationInFrames, layer.blur)}>
             <OffthreadVideo
-              src={layer.src}
+              src={assetSrc(layer.src)}
               volume={layer.volume}
               trimBefore={trimBeforeFrames > 0 ? trimBeforeFrames : undefined}
               style={fitStyle(layer.fit)}
@@ -108,7 +113,7 @@ export const LayerView: React.FC<{layer: Layer; sceneFps: number}> = ({layer, sc
               ...maskStyle
             }}
           >
-            <Img src={layer.src} style={fitStyle(layer.fit)} />
+            <Img src={assetSrc(layer.src)} style={fitStyle(layer.fit)} />
           </AbsoluteFill>
         );
       }
@@ -181,7 +186,7 @@ export const LayerView: React.FC<{layer: Layer; sceneFps: number}> = ({layer, sc
           }
           return Math.max(0, Math.min(1, v));
         };
-        return <Audio src={layer.src} volume={volumeAt} />;
+        return <Audio src={assetSrc(layer.src)} volume={volumeAt} />;
       }
       default:
         return null;

@@ -2,7 +2,8 @@ import {z} from 'zod';
 
 const baseLayer = z.object({
   id: z.string().min(1),
-  from: z.number().int().nonnegative().default(0),
+  /** Seconds from scene start (fractional values supported). */
+  from: z.number().min(0).default(0),
   duration: z.number().positive().optional()
 });
 
@@ -91,11 +92,18 @@ export const layerSchema = z.discriminatedUnion('type', [
   audioLayerSchema
 ]);
 
+export const sceneTransitionKindSchema = z
+  .enum(['fade', 'cut', 'wipe', 'slide-left', 'slide-right', 'zoom'])
+  .default('fade');
+
 export const sceneSchema = z.object({
   id: z.string().min(1),
   durationSeconds: z.number().positive(),
   background: z.string().default('#050914'),
+  /** Overlap frames with the adjacent scene (0 = hard cut). */
   transitionFrames: z.number().int().nonnegative().default(12),
+  /** How THIS scene enters from the previous one. */
+  transition: sceneTransitionKindSchema,
   layers: z.array(layerSchema).default([])
 });
 
@@ -122,3 +130,56 @@ export const getSceneDurationInFrames = (scene: Scene, fps: number) =>
 
 export const getPlanDurationInFrames = (plan: ScenePlan) =>
   plan.scenes.reduce((sum, scene) => sum + getSceneDurationInFrames(scene, plan.fps), 0);
+
+export interface SceneTransitionSpec {
+  kind: 'fade' | 'cut' | 'wipe' | 'slide-left' | 'slide-right' | 'zoom';
+  frames: number;
+}
+
+export interface SceneLayout {
+  id: string;
+  /** Sequence start frame in the composition. */
+  from: number;
+  /** Sequence length including the exit-overlap tail. */
+  sequenceFrames: number;
+  /** Frames the scene body is fully "at rest" (before exit animation). */
+  bodyFrames: number;
+  enter: SceneTransitionSpec;
+  exit: SceneTransitionSpec;
+}
+
+/**
+ * Compute the overlapping sequence layout: each scene's sequence extends into
+ * the next one by the next scene's transitionFrames, so entrances and exits
+ * play simultaneously (true crossfade/slide/wipe — not fade-through-black).
+ * Total video length stays the sum of scene body durations.
+ */
+export const computeSequenceLayout = (plan: ScenePlan): SceneLayout[] => {
+  const bodies = plan.scenes.map((scene) => getSceneDurationInFrames(scene, plan.fps));
+  // Enter length is defined by each scene's own transitionFrames (halved as
+  // a safety cap); the previous scene's exit mirrors it exactly so the two
+  // animations stay in lockstep (no gap, no double-cover).
+  const enters: SceneTransitionSpec[] = plan.scenes.map((scene, i) => ({
+    kind: scene.transition,
+    frames:
+      scene.transition === 'cut'
+        ? 0
+        : Math.min(scene.transitionFrames, Math.floor(bodies[i] / 2))
+  }));
+
+  const layouts: SceneLayout[] = [];
+  let cursor = 0;
+  for (let i = 0; i < plan.scenes.length; i++) {
+    const nextEnter = i + 1 < plan.scenes.length ? enters[i + 1] : {kind: 'fade' as const, frames: 0};
+    layouts.push({
+      id: plan.scenes[i].id,
+      from: cursor,
+      sequenceFrames: bodies[i] + nextEnter.frames,
+      bodyFrames: bodies[i],
+      enter: enters[i],
+      exit: nextEnter
+    });
+    cursor += bodies[i];
+  }
+  return layouts;
+};
