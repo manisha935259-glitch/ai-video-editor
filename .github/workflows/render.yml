@@ -59,7 +59,7 @@ jobs:
         run: |
           mkdir -p ci-logs
           set -o pipefail
-          if ! npm run render 2>&1 | tee ci-logs/render-output.txt; then
+          if ! npm run render 2>&1 | sed $'s/\x1b\\[[0-9;]*m//g' | tee ci-logs/render-output.txt; then
             msg=$(tail -c 1200 ci-logs/render-output.txt | tr '\n' ' ' | sed 's/%/%25/g')
             echo "::error title=Cloud Render failed::${msg}"
             exit 1
