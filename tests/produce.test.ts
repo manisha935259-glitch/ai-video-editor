@@ -151,3 +151,92 @@ test('runProduction: full offline pipeline writes every artifact + video + QC pa
     rmSync(root, {recursive: true, force: true});
   }
 });
+
+test('runProduction QC correction persists scaled gains to the props file before re-render', async () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'produce-fix-'));
+  const prevProjects = process.env.STUDIO_PROJECTS_DIR;
+  process.env.STUDIO_PROJECTS_DIR = path.join(root, 'projects');
+  try {
+    const projectId = 'clip-test';
+    const projectDir = path.join(root, 'projects', projectId);
+    let volumedetectCalls = 0;
+    const captured: Array<{plan: {scenes: Array<{layers: Array<{type: string; volume?: number}>}>}}> = [];
+
+    const exec: Parameters<typeof runProduction>[0]['exec'] = async (cmd, args) => {
+      if (cmd === 'ffprobe') {
+        const report = JSON.parse(
+          readFileSync(path.join(projectDir, 'edit-report.json'), 'utf8')
+        ) as {totalDurationSeconds: number};
+        const probe = JSON.parse(JSON.stringify(GOOD_PROBE));
+        const d = String(report.totalDurationSeconds);
+        probe.format.duration = d;
+        probe.streams[0].duration = d;
+        probe.streams[1].duration = d;
+        return {status: 0, stdout: JSON.stringify(probe), stderr: ''};
+      }
+      if (cmd === 'ffmpeg' && args.includes('volumedetect')) {
+        volumedetectCalls++;
+        // First pass clips; after the corrective re-render it is clean.
+        const max = volumedetectCalls === 1 ? '0.0' : '-2.0';
+        return {status: 0, stdout: '', stderr: `mean_volume: -6.0 dB\nmax_volume: ${max} dB\n`};
+      }
+      if (cmd === 'ffmpeg') {
+        return {status: 0, stdout: '', stderr: ''};
+      }
+      return {status: 1, stdout: '', stderr: `unexpected ${cmd}`};
+    };
+
+    const result = await runProduction({
+      topic: 'Black hole',
+      language: 'en',
+      durationMinutes: 2,
+      projectId,
+      client: new FixtureSourceClient(path.join('tests', 'fixtures', 'sources')),
+      fetchFn: async () => new Response('offline', {status: 503}),
+      requestDelayMs: 0,
+      tts: async (_t, _l, outWav) => {
+        writeFileSync(outWav, sineWav(4));
+        return {engine: 'fake-tts', voice: 'v', attempts: []};
+      },
+      render: async ({planFile, outFile}) => {
+        // The renderer consumes the props FILE — capture what it would use.
+        captured.push(JSON.parse(readFileSync(planFile, 'utf8')));
+        mkdirSync(path.dirname(outFile), {recursive: true});
+        writeFileSync(outFile, 'fake-mp4');
+      },
+      exec,
+      now: () => '2026-12-14T00:00:00.000Z',
+      log: () => undefined
+    });
+
+    // QC corrected the clipping and the re-render saw scaled gains.
+    assert.equal(result.qcVerdict, 'pass', JSON.stringify(result.qc?.findings));
+    assert.ok(result.qc && result.qc.corrections.length >= 1, 'correction recorded');
+    assert.ok(volumedetectCalls >= 2, 're-validated after correction');
+    assert.ok(captured.length >= 2, 're-render happened');
+    const volumes = captured[captured.length - 1].plan.scenes
+      .flatMap((s) => s.layers)
+      .filter((l) => l.type === 'audio')
+      .map((l) => l.volume as number);
+    assert.ok(volumes.length > 0);
+    assert.ok(
+      volumes.every((v) => v < 1),
+      `re-render must see scaled gains, got ${JSON.stringify(volumes)}`
+    );
+    // The persisted props file carries the correction too.
+    const persisted = JSON.parse(readFileSync(path.join(projectDir, 'scene-plan.json'), 'utf8')) as {
+      plan: {scenes: Array<{layers: Array<{type: string; volume?: number}>}>};
+    };
+    const persistedAudio = persisted.plan.scenes
+      .flatMap((s) => s.layers)
+      .filter((l) => l.type === 'audio');
+    assert.ok(persistedAudio.every((l) => (l.volume as number) < 1), 'props file updated');
+  } finally {
+    if (prevProjects === undefined) {
+      delete process.env.STUDIO_PROJECTS_DIR;
+    } else {
+      process.env.STUDIO_PROJECTS_DIR = prevProjects;
+    }
+    rmSync(root, {recursive: true, force: true});
+  }
+});

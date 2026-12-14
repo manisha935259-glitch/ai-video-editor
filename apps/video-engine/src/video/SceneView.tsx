@@ -1,6 +1,7 @@
 import React from 'react';
 import {AbsoluteFill, useCurrentFrame, interpolate} from 'remotion';
 import type {Scene, SceneTransitionSpec} from '../schema/scenePlan';
+import {sceneTransitionStyle} from './transitions';
 import {LayerView} from './layers/LayerView';
 
 const clamp = {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'} as const;
@@ -33,44 +34,12 @@ export const SceneView: React.FC<SceneViewProps> = ({scene, fps, enter, exit, bo
       ? interpolate(frame, [bodyFrames, bodyFrames + exit.frames], [0, 1], clamp)
       : 0;
 
-  // Opacity: fade kind crossfades; others stay opaque (motion carries them).
-  let opacity = 1;
-  if (enter.kind === 'fade') {
-    opacity *= enterP;
-  }
-  if (exit.kind === 'fade') {
-    opacity *= 1 - exitP;
-  }
-
-  const transforms: string[] = [];
-  let clipPath: string | undefined;
-
-  if (enter.kind === 'slide-left') {
-    transforms.push(`translateX(${(1 - enterP) * 100}%)`);
-  } else if (enter.kind === 'slide-right') {
-    transforms.push(`translateX(${-(1 - enterP) * 100}%)`);
-  } else if (enter.kind === 'zoom') {
-    transforms.push(`scale(${1 + 0.06 * (1 - enterP)})`);
-  } else if (enter.kind === 'wipe') {
-    clipPath = `inset(0 ${(1 - enterP) * 100}% 0 0)`;
-  }
-
-  if (exit.kind === 'slide-left') {
-    transforms.push(`translateX(${-exitP * 100}%)`);
-  } else if (exit.kind === 'slide-right') {
-    transforms.push(`translateX(${exitP * 100}%)`);
-  } else if (exit.kind === 'zoom') {
-    transforms.push(`scale(${1 + 0.06 * exitP})`);
-  } else if (exit.kind === 'wipe' && exitP > 0) {
-    // Overwrites the enter clip only during the exit window.
-    clipPath = `inset(0 ${exitP * 100}% 0 0)`;
-  }
-
+  const tStyle = sceneTransitionStyle(enter, enterP, exit, exitP);
   const style: React.CSSProperties = {
     backgroundColor: scene.background,
-    opacity,
-    ...(transforms.length > 0 ? {transform: transforms.join(' ')} : {}),
-    ...(clipPath ? {clipPath} : {})
+    opacity: tStyle.opacity,
+    ...(tStyle.transform ? {transform: tStyle.transform} : {}),
+    ...(tStyle.clipPath ? {clipPath: tStyle.clipPath} : {})
   };
 
   return (

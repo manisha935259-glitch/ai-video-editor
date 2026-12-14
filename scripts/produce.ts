@@ -243,6 +243,9 @@ export const runProduction = async (options: ProduceOptions): Promise<ProduceRes
   } else {
     log('[produce] stage: quality control (E)');
     const rerender = async (): Promise<void> => {
+      // QC corrections mutate the in-memory plan — persist them to the props
+      // file first, otherwise the re-render would use the stale audio gains.
+      writeFileSync(planFile, toJson(finalPlan));
       const render = options.render ?? remotionRender(log);
       await render({planFile, publicDir: paths.assetsDir, outFile: videoPath});
     };
