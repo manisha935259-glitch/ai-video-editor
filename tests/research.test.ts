@@ -211,3 +211,12 @@ test('sentence splitting strips citation markers and handles danda without space
   assert.equal(sentences.length, 3, `expected 3 sentences, got ${sentences.length}: ${JSON.stringify(sentences)}`);
   assert.ok(!sentences.some((s) => s.includes('संदर्भ')), 'citation markers must be stripped');
 });
+
+test('sentence splitting handles pipe-separated Wikipedia prose', () => {
+  const text =
+    'विशालकाय ब्लैक होल (Supermassive black hole), ब्लैक होल का सबसे बड़ा प्रकार है | ' +
+    'यह हजारों करोड़ों सौर द्रव्यमान के क्रम का ब्लैक होल माना जाता है | ' +
+    'अधिकांश आकाशगंगाएँ अपने केन्द्रों पर एक विशालकाय ब्लैक होल रखती हैं ऐसा माना जाता है।';
+  const sentences = splitSentences(text);
+  assert.equal(sentences.length, 3, `expected 3, got ${sentences.length}: ${JSON.stringify(sentences)}`);
+});
