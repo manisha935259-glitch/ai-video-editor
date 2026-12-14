@@ -35,7 +35,7 @@ building, testing and rendering runs in GitHub Actions**, never on your own devi
 
 ## Requirements
 
-- Node.js 20+
+- Node.js 22+ (CI and the Docker image use Node 22)
 - npm
 - FFmpeg in `PATH` (only needed for post-processing — CI runners include it)
 

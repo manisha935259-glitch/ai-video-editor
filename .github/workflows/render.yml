@@ -26,19 +26,25 @@ jobs:
 
     steps:
       - name: Checkout project
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
 
       - name: Install dependencies
         run: npm ci
 
-      - name: Verify FFmpeg is available
-        run: ffmpeg -version
+      - name: Ensure FFmpeg is available
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            echo "FFmpeg not present on runner image — installing via apt"
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          ffmpeg -version
 
       - name: Validate project configuration
         run: npm run project -- validate "${PROJECT_ID}"
@@ -69,7 +75,7 @@ jobs:
 
       - name: Upload rendered video
         if: success()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: video-${{ inputs.project_id }}
           path: |
@@ -79,7 +85,7 @@ jobs:
 
       - name: Upload execution logs
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: execution-logs-${{ inputs.project_id }}
           path: ci-logs/

@@ -4,7 +4,7 @@
   "private": true,
   "description": "Cloud-based AI Space Video Production Studio — modular scene-driven engine with GitHub Actions cloud rendering",
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "scripts": {
     "dev": "remotion studio apps/video-engine/src/index.ts",
