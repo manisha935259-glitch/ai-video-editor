@@ -191,3 +191,13 @@ test('corroboration requires half of the content words in a second source', () =
   const unrelatedResult = extractFacts(sentence, {primarySourceId: 's1', sourceTokens: unrelated});
   assert.equal(unrelatedResult.facts[0].confidence, 'uncertain');
 });
+
+test('sentence splitting handles Devanagari (Hindi) text with danda boundaries', () => {
+  const hindi =
+    'काला छेद एक ऐसा क्षेत्र है जहाँ गुरुत्वाकर्षण इतना अधिक होता है कि प्रकाश भी बाहर नहीं निकल सकता। ' +
+    'वैज्ञानिकों के अनुसार यह तारों के ढहने से बनता है और इसकी घटनालय को क्षितिज कहा जाता है। ' +
+    'इस पर अनेक शोध चल रहे हैं और भविष्य में और अधिक जानकारी मिलने की उम्मीद है।';
+  const sentences = splitSentences(hindi);
+  assert.equal(sentences.length, 3, `expected 3 Hindi sentences, got ${sentences.length}: ${JSON.stringify(sentences)}`);
+  assert.ok(sentences[0].includes('काला छेद'));
+});

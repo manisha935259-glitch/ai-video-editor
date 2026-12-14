@@ -45,11 +45,12 @@ const STOPWORDS = new Set([
   'which','their','his','her','they','we','you','not','has','have','had','can','will','would'
 ]);
 
-/** Split a plain-text extract into candidate sentences. */
+/** Split a plain-text extract into candidate sentences (Latin + Devanagari). */
 export const splitSentences = (text: string): string[] =>
   text
     .replace(/\n+/g, ' ')
-    .split(/(?<=[.!?])\s+(?=[A-Z"'(])/)
+    // Split after . ! ? or Devanagari danda (।), before the next letter/quote.
+    .split(/(?<=[.!?।])\s+(?=[\p{Lu}\p{Lo}"'(])/u)
     .map((s) => s.replace(/\s+/g, ' ').trim())
     .filter((s) => s.length >= 30 && s.length <= 400);
 
