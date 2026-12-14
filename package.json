@@ -1,0 +1,37 @@
+{
+  "name": "ai-video-editor",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Cloud-based AI Space Video Production Studio — modular scene-driven engine with GitHub Actions cloud rendering",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "remotion studio apps/video-engine/src/index.ts",
+    "render": "remotion render apps/video-engine/src/index.ts Main out/video.mp4 --props=apps/video-engine/src/sample-props.json --codec=h264 --crf=18 --pixel-format=yuv420p",
+    "render:still": "remotion still apps/video-engine/src/index.ts Main out/frame.png --frame=60 --props=apps/video-engine/src/sample-props.json",
+    "postprocess": "node scripts/postprocess.mjs out/video.mp4 out/video-final.mp4",
+    "project": "tsx scripts/project-cli.ts",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc --noEmit",
+    "test": "node --import tsx --test tests/*.test.ts",
+    "ci": "npm run typecheck && npm run build && npm test"
+  },
+  "dependencies": {
+    "@remotion/cli": "^4.0.0",
+    "@remotion/renderer": "^4.0.0",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "remotion": "^4.0.0",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@types/js-yaml": "^4.0.9",
+    "@types/node": "^22.0.0",
+    "@types/react": "^18.2.0",
+    "@types/react-dom": "^18.2.0",
+    "js-yaml": "^4.1.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.5.0"
+  }
+}

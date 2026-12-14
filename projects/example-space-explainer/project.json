@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "example-space-explainer",
+  "title": "Space Explainer — Example Project",
+  "description": "Example project demonstrating the Phase 1 project-management foundation: metadata, video settings, render settings and folder conventions.",
+  "status": "draft",
+  "createdAt": "2026-12-14T00:00:00.000Z",
+  "updatedAt": "2026-12-14T00:00:00.000Z",
+  "metadata": {
+    "author": "studio",
+    "tags": ["space", "example"],
+    "language": "en"
+  },
+  "video": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 30
+  },
+  "render": {
+    "codec": "h264",
+    "crf": 18,
+    "pixelFormat": "yuv420p",
+    "postprocess": true,
+    "outputDir": "output"
+  },
+  "research": null,
+  "script": null,
+  "storyboard": null
+}

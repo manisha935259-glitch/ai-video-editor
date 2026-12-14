@@ -1,0 +1,18 @@
+node_modules/
+out/
+dist/
+build/
+.env
+.DS_Store
+*.log
+coverage/
+
+# Project runtime artifacts (kept out of git; uploaded from CI instead)
+projects/**/logs/*
+projects/**/output/*
+!projects/**/logs/.gitkeep
+!projects/**/output/.gitkeep
+
+# Tooling downloaded by CI / local scripts
+actionlint
+actionlint-*.tar.gz
