@@ -110,6 +110,24 @@ const main = async (): Promise<number> => {
         for (const w of [...outputs.research.warnings, ...outputs.storyboard.warnings]) {
           console.warn(`  warning: ${w}`);
         }
+
+        // Surface run stats in the Actions UI (and via the annotations API).
+        if (process.env.GITHUB_ACTIONS === 'true') {
+          const verified = outputs.research.facts.filter((f) => f.confidence === 'verified').length;
+          const stats =
+            `topic="${topic}" language=${language}: ` +
+            `${outputs.research.facts.length} facts (${verified} verified) from ` +
+            `${outputs.research.sources.filter((s) => s.ok).length} sources · ` +
+            `${outputs.script.sections.length} script sections / ${outputs.script.wordCount} words · ` +
+            `${outputs.storyboard.scenes.length} scenes / ${outputs.storyboard.totalDurationSeconds}s · ` +
+            `scene plan validated (${outputs.scenePlan.plan.scenes.length} scenes)`;
+          const safe = stats.replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A');
+          console.log(`::notice title=Phase 2 complete::${safe}`);
+          if (outputs.research.warnings.length > 0) {
+            const warn = outputs.research.warnings.join(' | ').replace(/%/g, '%25');
+            console.log(`::warning title=Phase 2 research warnings::${warn}`);
+          }
+        }
         return 0;
       }
 
