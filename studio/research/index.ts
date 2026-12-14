@@ -3,7 +3,7 @@ import {
   type ResearchReport,
   type ResearchSource
 } from './schema';
-import {extractFacts, indexSource, resetFactIds} from './extract';
+import {extractFacts, indexSource, resetFactIds, splitSentences} from './extract';
 import type {SourceClient} from './sources';
 
 export * from './schema';
@@ -158,7 +158,12 @@ export const runResearch = async (options: ResearchOptions): Promise<ResearchRep
     );
   }
   if (facts.length < 3) {
-    warnings.push(`Only ${facts.length} facts extracted from "${primary.title}" — script will be short.`);
+    const splitCount = splitSentences(primary.extract).length;
+    const head = primary.extract.slice(0, 240).replace(/\s+/g, ' ');
+    warnings.push(
+      `Only ${facts.length} facts extracted from "${primary.title}" — script will be short. ` +
+        `(split into ${splitCount} candidate sentences; extract head: "${head}")`
+    );
   }
 
   const report = researchReportSchema.parse({
