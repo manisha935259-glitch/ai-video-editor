@@ -146,6 +146,8 @@ test('directEdit paces to narration, maps transitions and re-slices music', asyn
       audioManifest,
       projectId: 'test-project',
       audioDir,
+      visualDir: path.join(dir, 'visuals'),
+      publicDir: dir,
       now: () => '2026-12-14T00:00:00.000Z'
     });
 
@@ -280,6 +282,8 @@ test('directEdit trims dead air (pacing-trim) and varies video trims', async () 
       mediaManifest,
       projectId: 'test-project',
       audioDir,
+      visualDir: path.join(dir, 'visuals'),
+      publicDir: dir,
       now: () => '2026-12-14T00:00:00.000Z'
     });
 

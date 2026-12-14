@@ -334,10 +334,11 @@ test('runQc corrects audio clipping: scale gains → re-render → re-validate',
     assert.match(report.corrections[0], /audio layers by 0.8/);
     assert.equal(report.iterations, 2);
     assert.ok(!report.findings.some((f) => f.id === 'audio-clipping'));
-    // Gains were actually scaled on the plan used for re-render.
+    // Gains were actually scaled on the plan used for re-render:
+    // factor = 10^((-1.5 - 0)/20) ≈ 0.8414 (peak 0.0 dBFS → -1.5 dBFS).
     const audio = plan.plan.scenes[0].layers.find((l) => l.type === 'audio');
     assert.ok(audio && audio.type === 'audio');
-    assert.ok(audio.volume <= 0.8, `volume scaled: ${audio.volume}`);
+    assert.ok(Math.abs(audio.volume - 0.8414) < 0.01, `volume scaled: ${audio.volume}`);
   } finally {
     rmSync(dir, {recursive: true, force: true});
   }

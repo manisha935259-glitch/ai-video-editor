@@ -92,7 +92,9 @@ export const runQc = async (options: RunQcOptions): Promise<{report: QcReport; p
 
   const checksRun: string[] = ['plan'];
   const corrections: string[] = [];
-  const findings: Finding[] = [...checkPlan(ctx)];
+  const planFindings: Finding[] = [...checkPlan(ctx)];
+  // Probe-level findings are rebuilt each iteration (never accumulated).
+  let probeFindings: Finding[] = [];
   checksRun.push('plan-licenses', 'plan-media-refs');
 
   let probe: ProbeResult | null = null;
@@ -106,30 +108,35 @@ export const runQc = async (options: RunQcOptions): Promise<{report: QcReport; p
     try {
       probe = await ffprobe(options.videoPath, exec);
     } catch (error) {
-      findings.push({
-        id: 'probe-failed',
-        severity: 'error',
-        message: `cannot probe rendered file: ${error instanceof Error ? error.message : String(error)}`,
-        autoFixable: false
-      });
+      probeFindings = [
+        {
+          id: 'probe-failed',
+          severity: 'error',
+          message: `cannot probe rendered file: ${error instanceof Error ? error.message : String(error)}`,
+          autoFixable: false
+        }
+      ];
       break;
     }
 
-    findings.push(...checkProbe(probe, ctx));
-
-    /* ---- audio levels ---- */
-    checksRun.push(`volumedetect#${iteration}`);
-    const levels = await measureAudioLevels(options.videoPath, exec);
-    findings.push(...checkAudioLevels(levels));
-
-    /* ---- black / frozen frames ---- */
-    checksRun.push(`blackdetect#${iteration}`, `freezedetect#${iteration}`);
-    const black = await detectBlackFrames(options.videoPath, exec);
-    const freeze = await detectFrozenFrames(options.videoPath, exec);
-    findings.push(...checkFrames(black, freeze, ctx));
+    probeFindings = [
+      ...checkProbe(probe, ctx),
+      ...(await (async () => {
+        /* ---- audio levels ---- */
+        checksRun.push(`volumedetect#${iteration}`);
+        return checkAudioLevels(await measureAudioLevels(options.videoPath, exec));
+      })()),
+      ...(await (async () => {
+        /* ---- black / frozen frames ---- */
+        checksRun.push(`blackdetect#${iteration}`, `freezedetect#${iteration}`);
+        const black = await detectBlackFrames(options.videoPath, exec);
+        const freeze = await detectFrozenFrames(options.videoPath, exec);
+        return checkFrames(black, freeze, ctx);
+      })())
+    ];
 
     /* ---- correction loop ---- */
-    const fixable = findings.filter((f) => f.severity === 'error' && f.autoFixable);
+    const fixable = probeFindings.filter((f) => f.severity === 'error' && f.autoFixable);
     if (fixable.length === 0) {
       break;
     }
@@ -137,22 +144,22 @@ export const runQc = async (options: RunQcOptions): Promise<{report: QcReport; p
       break; // no renderer provided or budget exhausted → report honestly
     }
 
-    const factor = 0.8;
+    // Precise gain: bring measured peak to -1.5 dBFS in one pass.
+    const clipFinding = fixable.find((f) => f.id === 'audio-clipping');
+    const maxDb = Number(/(-?\d+(?:\.\d+)?) dBFS/.exec(clipFinding?.message ?? '')?.[1] ?? 0);
+    const factor = Number(
+      Math.min(0.9, Math.pow(10, (-1.5 - maxDb) / 20)).toFixed(4)
+    );
     const touched = scaleAudioGains(options.plan.plan, factor);
     const fixIds = fixable.map((f) => f.id).join(', ');
     corrections.push(
-      `iteration ${iteration + 1}: scaled ${touched} audio layers by ${factor} to fix ${fixIds}`
+      `iteration ${iteration + 1}: scaled ${touched} audio layers by ${factor} (peak ${maxDb.toFixed(1)} dBFS → target -1.5) to fix ${fixIds}`
     );
     log(`  QC correction: audio gain ×${factor} on ${touched} layers (${fixIds})`);
-    // Clear the fixed findings before re-validating.
-    for (let i = findings.length - 1; i >= 0; i--) {
-      if (fixable.includes(findings[i])) {
-        findings.splice(i, 1);
-      }
-    }
     await options.render();
   }
 
+  const findings: Finding[] = [...planFindings, ...probeFindings];
   const hasErrors = findings.some((f) => f.severity === 'error');
   const report = qcReportSchema.parse({
     schemaVersion: 1,

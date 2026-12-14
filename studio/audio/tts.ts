@@ -11,6 +11,7 @@
  */
 import {spawn} from 'node:child_process';
 import {existsSync} from 'node:fs';
+import path from 'node:path';
 
 export type Language = 'en' | 'hi' | 'hinglish';
 
@@ -125,16 +126,36 @@ export const synthesizeSpeech = async (options: SynthesizeOptions): Promise<TtsR
     let cmd: string;
     let args: string[];
     if (entry.engine === 'piper') {
-      const model = process.env.PIPER_MODEL;
-      if (!model || !existsSync(model)) {
-        attempts.push({engine: 'piper', voice: entry.voice, ok: false, error: 'PIPER_MODEL not set or missing'});
+      // pip install piper-tts (piper1-gpl): python3 -m piper_tts -m <voice>
+      // -f <out.wav> -- <text>, voices under $PIPER_DATA_DIR.
+      const dataDir = process.env.PIPER_DATA_DIR;
+      const model = dataDir ? path.join(dataDir, `${entry.voice}.onnx`) : null;
+      if (!dataDir || !model || !existsSync(model)) {
+        attempts.push({
+          engine: 'piper',
+          voice: entry.voice,
+          ok: false,
+          error: dataDir ? `voice model missing: ${model}` : 'PIPER_DATA_DIR not set'
+        });
         continue;
       }
-      cmd = 'piper';
-      args = ['--model', model, '--output_file', options.outWav, ...(entry.extraArgs ?? [])];
-      // piper reads text from stdin.
-      const res = await exec(cmd, args, {stdin: options.text, timeoutMs: 90_000});
+      cmd = 'python3';
+      args = [
+        '-m',
+        'piper_tts',
+        '-m',
+        entry.voice,
+        '--data-dir',
+        dataDir,
+        '-f',
+        options.outWav,
+        ...(entry.extraArgs ?? []),
+        '--',
+        options.text
+      ];
+      const res = await exec(cmd, args, {timeoutMs: 120_000});
       if (res.status === 0 && existsSync(options.outWav)) {
+        attempts.push({engine: 'piper', voice: entry.voice, ok: true});
         return {engine: 'piper', voice: entry.voice, attempts};
       }
       attempts.push({engine: 'piper', voice: entry.voice, ok: false, error: res.stderr.slice(0, 300) || `exit ${res.status}`});

@@ -171,13 +171,21 @@ export const computeSequenceLayout = (plan: ScenePlan): SceneLayout[] => {
   let cursor = 0;
   for (let i = 0; i < plan.scenes.length; i++) {
     const nextEnter = i + 1 < plan.scenes.length ? enters[i + 1] : {kind: 'fade' as const, frames: 0};
+    // A fade entrance is a TRUE crossfade: the outgoing scene stays fully
+    // opaque underneath (its sequence just extends) while the incoming one
+    // fades in over it — no double-dip to black. Motion kinds (wipe/slide/
+    // zoom) animate outwards; 'cut' with frames>0 = hold until covered.
+    const exit =
+      i + 1 < plan.scenes.length
+        ? {kind: (nextEnter.kind === 'fade' ? 'cut' : nextEnter.kind) as SceneTransitionSpec['kind'], frames: nextEnter.frames}
+        : nextEnter;
     layouts.push({
       id: plan.scenes[i].id,
       from: cursor,
       sequenceFrames: bodies[i] + nextEnter.frames,
       bodyFrames: bodies[i],
       enter: enters[i],
-      exit: nextEnter
+      exit
     });
     cursor += bodies[i];
   }
