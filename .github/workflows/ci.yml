@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: Build & Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: TypeScript typecheck
+        run: npm run typecheck
+
+      - name: Build check
+        run: npm run build
+
+      - name: Automated tests
+        run: npm test
+
+      - name: Lint GitHub Actions workflows (actionlint)
+        run: |
+          bash <(curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/main/scripts/download-actionlint.bash) 1.7.7 >/dev/null
+          ./actionlint -color
+
+      - name: Environment configuration (secrets presence check)
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          STUDIO_TTS_API_KEY: ${{ secrets.STUDIO_TTS_API_KEY }}
+        run: |
+          echo "Environment: ${STUDIO_ENVIRONMENT:-development}"
+          echo "OPENAI_API_KEY configured: $([ -n "$OPENAI_API_KEY" ] && echo yes || echo no)"
+          echo "STUDIO_TTS_API_KEY configured: $([ -n "$STUDIO_TTS_API_KEY" ] && echo yes || echo no)"
+
+      - name: Upload failure logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-failure-logs
+          path: projects/**/logs/
+          if-no-files-found: ignore

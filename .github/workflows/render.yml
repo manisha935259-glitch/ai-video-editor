@@ -1,0 +1,87 @@
+name: Cloud Render
+
+# All video rendering runs here, on GitHub-hosted runners.
+# Never render on the user's phone or PC.
+
+on:
+  workflow_dispatch:
+    inputs:
+      project_id:
+        description: "Project ID under projects/ to validate before rendering"
+        required: true
+        default: "example-space-explainer"
+      postprocess:
+        description: "Run FFmpeg post-processing after rendering"
+        type: boolean
+        default: true
+
+jobs:
+  render:
+    name: Render MP4 (cloud only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      PROJECT_ID: ${{ inputs.project_id }}
+      STUDIO_ENVIRONMENT: ci
+
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Verify FFmpeg is available
+        run: ffmpeg -version
+
+      - name: Validate project configuration
+        run: npm run project -- validate "${PROJECT_ID}"
+
+      - name: Render video (cloud only)
+        env:
+          # Secure GitHub Secrets wiring — read by future Phase 2+ modules.
+          # Values are never echoed; empty until configured in repo settings.
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          STUDIO_TTS_API_KEY: ${{ secrets.STUDIO_TTS_API_KEY }}
+        run: npm run render
+
+      - name: FFmpeg post-processing
+        if: ${{ inputs.postprocess }}
+        run: npm run postprocess
+
+      - name: Collect execution logs
+        if: always()
+        run: |
+          mkdir -p ci-logs
+          cp -r "projects/${PROJECT_ID}/logs/." ci-logs/ 2>/dev/null || true
+          {
+            echo "project_id=${PROJECT_ID}"
+            echo "runner_os=${RUNNER_OS}"
+            echo "postprocess=${{ inputs.postprocess }}"
+            echo "completed_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          } > ci-logs/run-summary.txt
+
+      - name: Upload rendered video
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: video-${{ inputs.project_id }}
+          path: |
+            out/*.mp4
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload execution logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: execution-logs-${{ inputs.project_id }}
+          path: ci-logs/
+          if-no-files-found: ignore
+          retention-days: 14

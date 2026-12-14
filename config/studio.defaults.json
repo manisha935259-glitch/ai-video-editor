@@ -1,0 +1,7 @@
+{
+  "projectsDir": "projects",
+  "outputRoot": "out",
+  "environment": "development",
+  "ffmpegPath": "ffmpeg",
+  "artifactRetentionDays": 14
+}
