@@ -270,6 +270,17 @@ export const runProduction = async (options: ProduceOptions): Promise<ProduceRes
     log(
       `[produce] QC ${qc.verdict}: ${qc.findings.filter((f) => f.severity === 'error').length} error(s), ${qc.corrections.length} correction(s)`
     );
+    // Surface every finding as a CI annotation (readable via the checks API)
+    // and on stdout for the job log.
+    for (const f of qc.findings) {
+      const line = `[QC ${f.severity}] ${f.id}: ${f.message}`;
+      log(line);
+      const level = f.severity === 'error' ? 'error' : 'warning';
+      console.log(`::${level} title=QC ${f.id}::${f.message.replace(/\n/g, ' ')}`);
+    }
+    for (const c of qc.corrections) {
+      log(`[QC correction] ${c}`);
+    }
   }
 
   return {
