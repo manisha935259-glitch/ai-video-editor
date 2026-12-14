@@ -52,9 +52,10 @@ export const splitSentences = (text: string): string[] =>
     // Drop citation markers like [1] or [संदर्भ] before splitting.
     .replace(/\[\d+\]/g, ' ')
     .replace(/\[[^\]]{1,20}\]/g, ' ')
-    // Latin: split after . ! ? + whitespace before the next letter/quote.
+    // Latin: split after . ! ? (or the | separator some Wikipedia pages use)
+    // + whitespace before the next letter/quote.
     // Devanagari: split after danda (।) even without a following space.
-    .split(/(?<=[.!?])\s+(?=[\p{Lu}\p{Lo}"'(])|(?<=।)/u)
+    .split(/(?<=[.!?|])\s+(?=[\p{Lu}\p{Lo}"'(])|(?<=।)/u)
     .map((s) => s.replace(/\s+/g, ' ').trim())
     .filter((s) => s.length >= 30 && s.length <= 400);
 
