@@ -201,3 +201,13 @@ test('sentence splitting handles Devanagari (Hindi) text with danda boundaries',
   assert.equal(sentences.length, 3, `expected 3 Hindi sentences, got ${sentences.length}: ${JSON.stringify(sentences)}`);
   assert.ok(sentences[0].includes('काला छेद'));
 });
+
+test('sentence splitting strips citation markers and handles danda without spaces', () => {
+  const hindi =
+    'काला छेद एक अत्यंत घना क्षेत्र है जहाँ प्रकाश भी बाहर नहीं निकल सकता।[संदर्भ 1] ' +
+    'इसका निर्माण तारों के ढहने से होता है और इसकी सीमा को घटनालय कहा जाता है।' +
+    'शोधकर्ता इसके बारे में लगातार नए तथ्य खोज रहे हैं और भविष्य में और अधिक जानकारी मिलने की उम्मीद है।';
+  const sentences = splitSentences(hindi);
+  assert.equal(sentences.length, 3, `expected 3 sentences, got ${sentences.length}: ${JSON.stringify(sentences)}`);
+  assert.ok(!sentences.some((s) => s.includes('संदर्भ')), 'citation markers must be stripped');
+});
