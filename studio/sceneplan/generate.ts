@@ -8,7 +8,9 @@
  */
 import {
   scenePlanSchema,
-  type ScenePlan
+  type ScenePlan,
+  type ScenePlanInput,
+  type LayerInput
 } from '../../apps/video-engine/src/schema/scenePlan';
 import type {Storyboard, StoryboardScene} from '../storyboard/schema';
 
@@ -30,7 +32,7 @@ const backgroundFor = (scene: StoryboardScene): string =>
   SECTION_BACKGROUND[scene.sectionType] ??
   BODY_BACKGROUNDS[scene.index % BODY_BACKGROUNDS.length];
 
-const buildLayers = (scene: StoryboardScene, scriptTitle: string) => {
+const buildLayers = (scene: StoryboardScene, scriptTitle: string): LayerInput[] => {
   const layers = [];
 
   if (scene.sectionType === 'hook') {
@@ -86,7 +88,7 @@ export const generateScenePlan = (storyboard: Storyboard, scriptTitle: string): 
     throw new Error('Scene plan generation failed: storyboard has no scenes');
   }
 
-  const plan: ScenePlan = {
+  const plan: ScenePlanInput = {
     version: 1,
     title: scriptTitle,
     width: 1920,
