@@ -37,6 +37,9 @@ export interface GenerateVisualsOptions {
   plan: ScenePlanProps;
   mediaManifest: MediaManifest;
   outDir: string;
+  /** Public assets root (Remotion --public-dir). Layer srcs are relative to
+   * it; defaults to outDir when visuals render directly into the public dir. */
+  publicDir?: string;
   projectId: string;
   /** Research facts — used for grounded stat cards/charts (verbatim numbers). */
   facts?: Array<{text: string}>;
@@ -46,8 +49,8 @@ export interface GenerateVisualsOptions {
 
 const SIZE = {width: 1920, height: 1080};
 
-/** Seconds → integer engine frames (plan fps is 30). `from` must be an int. */
-const frames = (seconds: number, fps = 30): number => Math.max(0, Math.round(seconds * fps));
+// Layer `from` is expressed in seconds (fractional allowed).
+const frames = (seconds: number): number => Math.max(0, seconds);
 
 /** Animation values valid on full-bleed image/video layers. */
 type BgAnimation = 'none' | 'zoom-in' | 'zoom-out' | 'pan-left' | 'pan-right' | 'parallax-left' | 'parallax-right';
@@ -126,7 +129,10 @@ const buildSceneVisuals = async (
   const sceneDir = path.join(options.outDir, scene.id);
   const anim = animationForCamera(scene.cameraMovement);
   const asset = mediaScene?.assets[0];
-  const publicName = (localPath: string): string => path.basename(localPath);
+  const publicRoot = options.publicDir ?? options.outDir;
+  /** Layer src relative to the public dir (staticFile resolves it). */
+  const relSrc = (p: string): string =>
+    path.relative(publicRoot, p).split(path.sep).join('/');
 
   const pushVisual = (v: Omit<VisualAssetRecord, 'sceneId'>) => {
     visuals.push({sceneId: scene.id, ...v});
@@ -145,7 +151,7 @@ const buildSceneVisuals = async (
         kind: 'parallax-far'
       },
       asset && asset.mediaType === 'image'
-        ? {id: `${scene.id}-par-mid`, svg: null, src: publicName(asset.localPath), depth: 1.2, kind: 'stock-image'}
+        ? {id: `${scene.id}-par-mid`, svg: null, src: asset.localPath, depth: 1.2, kind: 'stock-image'}
         : {id: `${scene.id}-par-mid`, svg: nebulaSvg(SIZE, seed + 7), depth: 1.2, kind: 'parallax-mid'},
       {
         id: `${scene.id}-par-near`,
@@ -159,10 +165,10 @@ const buildSceneVisuals = async (
       if (spec.svg !== null) {
         const out = path.join(sceneDir, `${spec.id}.png`);
         await renderSvgPng(spec.svg, out, SIZE);
-        src = path.basename(out);
+        src = relSrc(out);
         pushVisual({id: spec.id, kind: spec.kind, path: out, width: SIZE.width, height: SIZE.height, layerId: spec.id});
       } else {
-        src = spec.src as string;
+        src = relSrc(asset?.localPath ?? (spec.src as string));
         pushVisual({
           id: spec.id,
           kind: 'stock-image',
@@ -186,7 +192,7 @@ const buildSceneVisuals = async (
     visualLayers.push({
       id: `${scene.id}-stock-video`,
       type: 'video',
-      src: publicName(asset.localPath),
+      src: relSrc(asset.localPath),
       fit: 'cover',
       trimBefore: 0,
       animation: anim,
@@ -205,7 +211,7 @@ const buildSceneVisuals = async (
     visualLayers.push({
       id: `${scene.id}-stock-image`,
       type: 'image',
-      src: publicName(asset.localPath),
+      src: relSrc(asset.localPath),
       fit: 'cover',
       animation: anim,
       from: 0
@@ -239,7 +245,7 @@ const buildSceneVisuals = async (
     visualLayers.push({
       id: `${scene.id}-illustration`,
       type: 'image',
-      src: path.basename(out),
+      src: relSrc(out),
       fit: 'fill',
       animation: anim === 'none' ? 'zoom-out' : anim,
       from: 0
@@ -297,7 +303,7 @@ const buildSceneVisuals = async (
       visualLayers.push({
         id: layerId,
         type: 'image',
-        src: path.basename(out),
+        src: relSrc(out),
         fit: 'fill',
         animation: 'fade-in',
         from: frames(s === 0 ? base : base + 0.45 * s)
