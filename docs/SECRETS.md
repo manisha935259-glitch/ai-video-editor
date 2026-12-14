@@ -6,14 +6,15 @@
 - **GitHub Actions uses repository Secrets** (Settings → Secrets and variables → Actions),
   injected step-scoped via `${{ secrets.NAME }}`.
 - **Never echo secret values.** Workflows only print whether a secret *is configured*.
-- Phase 1 requires **no secrets to pass CI or render** — the wiring exists so later
-  phases drop in without re-architecting.
+- Phase 1 and Phase 2 require **no secrets** (CI, render and the Phase 2 pipeline
+  all pass without any configured) — the wiring exists so later phases drop in
+  without re-architecting.
 
 ## Repository secrets (GitHub Actions)
 
 | Secret name | Wired in | Needed from | Purpose |
 | --- | --- | --- | --- |
-| `OPENAI_API_KEY` | `ci.yml`, `render.yml` | Phase 2 | AI research, script and storyboard generation |
+| `OPENAI_API_KEY` | `ci.yml`, `render.yml` | later phases (optional) | Reserved — Phase 2 uses free deterministic engines instead |
 | `STUDIO_TTS_API_KEY` | `ci.yml`, `render.yml` | Phase 4 | Voice / narration synthesis |
 
 Adding a secret:

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>ArXiv Query: search_query=all:black hole</title>
+  <id>https://arxiv.org/api/xyz</id>
+  <updated>2026-01-01T00:00:00Z</updated>
+  <entry>
+    <id>http://arxiv.org/abs/2401.00001v1</id>
+    <title>Hawking radiation near an event horizon</title>
+    <summary>We study thermal radiation emitted by black holes due to quantum effects near the event horizon, confirming the prediction by Stephen Hawking in 1974 of a thermal spectrum for evaporating black holes.</summary>
+    <published>2024-01-02T00:00:00Z</published>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2402.00002v1</id>
+    <title>Imaging the black hole in Messier 87 with the Event Horizon Telescope</title>
+    <summary>The Event Horizon Telescope released the first image of a black hole in the galaxy Messier 87 in 2019. Astronomers estimate that the Milky Way contains more than 100 million stellar black holes.</summary>
+    <published>2024-02-01T00:00:00Z</published>
+  </entry>
+</feed>

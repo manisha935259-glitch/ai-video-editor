@@ -1,0 +1,10 @@
+{
+  "batchcomplete": "",
+  "query": {
+    "search": [
+      {"ns": 0, "title": "Black hole", "snippet": "A <span class=\"searchmatch\">black hole</span> is a region of spacetime...", "pageid": 148, "timestamp": "2026-01-01T00:00:00Z"},
+      {"ns": 0, "title": "Sagittarius A*", "snippet": "<span class=\"searchmatch\">Sagittarius A*</span> is a supermassive...", "pageid": 29306, "timestamp": "2026-01-01T00:00:00Z"},
+      {"ns": 0, "title": "Hawking radiation", "snippet": "<span class=\"searchmatch\">Hawking radiation</span> is thermal...", "pageid": 15322, "timestamp": "2026-01-01T00:00:00Z"}
+    ]
+  }
+}

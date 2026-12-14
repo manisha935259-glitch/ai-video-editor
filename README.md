@@ -10,15 +10,21 @@ building, testing and rendering runs in GitHub Actions**, never on your own devi
 .
 ├── .github/workflows/
 │   ├── ci.yml                     # install → typecheck → build → test → lint workflows
-│   └── render.yml                 # manual cloud render → MP4 + logs as artifacts
+│   ├── render.yml                 # manual cloud render → MP4 + logs as artifacts
+│   └── phase2.yml                 # manual research→script→storyboard→scene plan + artifacts
 ├── apps/
 │   ├── video-engine/              # ✅ ACTIVE — scene-driven Remotion rendering engine
 │   └── dashboard/                 # 📋 planned — Project Dashboard (future phase)
-├── studio/                        # Phase 1 foundation library (TypeScript + Zod)
+├── studio/                        # Foundation library (TypeScript + Zod)
 │   ├── config/                    # environment + defaults loading
 │   ├── project/                   # project schema, metadata, folder conventions
 │   ├── jobs/                      # job status machine, execution logs, error reporting
-│   └── modules/                   # registry of all 12 architectural modules
+│   ├── modules/                   # registry of all 12 architectural modules
+│   ├── research/                  # ✅ Phase 2 — AI Research Engine (Wikipedia/arXiv, free)
+│   ├── script/                    # ✅ Phase 2 — Script Generation (en/hinglish)
+│   ├── storyboard/                # ✅ Phase 2 — Storyboard Engine
+│   ├── sceneplan/                 # ✅ Phase 2 — validated Scene Plan for the engine
+│   └── pipeline/                  # ✅ Phase 2 — orchestration, validation, report
 ├── config/studio.defaults.json    # studio-wide defaults
 ├── projects/<id>/                 # one folder per video project
 │   ├── project.json               # metadata + video + render settings
@@ -53,7 +59,26 @@ npm run project -- validate                      # validate all projects
 npm run project -- show my-project
 
 npm run dev                # Remotion Studio preview (local preview only)
+
+# Phase 2 — research, script, storyboard, scene plan (runs in CI; live sources
+# need internet, --fixture-dir works offline):
+npm run phase2 -- run --topic "Black hole" --language en --duration 6 --project example-space-explainer
+npm run phase2 -- validate --project example-space-explainer
 ```
+
+## Phase 2 pipeline — cloud only
+
+**Actions → Phase 2 Pipeline → Run workflow** with `topic`, `language`
+(`en`/`hinglish`), `duration_minutes` and `project_id`. It produces:
+
+- `research.json` — structured facts with sources + verified/uncertain confidence
+- `script.json` — documentary script (hooks, narration, transitions, explanations)
+- `storyboard.json` — scenes with camera moves, transitions and asset needs
+- `scene-plan.json` — **validated against the Remotion engine schema**
+- `phase2-report.md` — human-readable summary
+
+All uploaded as the `phase2-<project-id>` artifact. Sources are free
+(Wikipedia + arXiv) — no paid APIs, no secrets required.
 
 ## Rendering — cloud only
 

@@ -12,6 +12,7 @@
     "render:still": "remotion still apps/video-engine/src/index.ts Main out/frame.png --frame=60 --props=apps/video-engine/src/sample-props.json",
     "postprocess": "node scripts/postprocess.mjs out/video.mp4 out/video-final.mp4",
     "project": "tsx scripts/project-cli.ts",
+    "phase2": "tsx scripts/phase2.ts",
     "typecheck": "tsc --noEmit",
     "build": "tsc --noEmit",
     "test": "node --import tsx --test tests/*.test.ts",
