@@ -159,10 +159,14 @@ export const runResearch = async (options: ResearchOptions): Promise<ResearchRep
   }
   if (facts.length < 3) {
     const splitCount = splitSentences(primary.extract).length;
-    const head = primary.extract.slice(0, 240).replace(/\s+/g, ' ');
+    const skippedSummary = skipped.reduce<Record<string, number>>((acc, s) => {
+      acc[s.reason] = (acc[s.reason] ?? 0) + 1;
+      return acc;
+    }, {});
     warnings.push(
       `Only ${facts.length} facts extracted from "${primary.title}" — script will be short. ` +
-        `(split into ${splitCount} candidate sentences; extract head: "${head}")`
+        `(candidates=${splitCount} skipped=${JSON.stringify(skippedSummary)}) ` +
+        `EXTRACT<<<${primary.extract.slice(0, 3500)}>>>`
     );
   }
 
